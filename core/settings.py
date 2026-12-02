@@ -48,6 +48,7 @@ INSTALLED_APPS = [
     'common',
     'catalogue',
     'identity',
+    'partners',
     'properties',
 ]
 
