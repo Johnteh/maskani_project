@@ -48,3 +48,11 @@ class Partner(OrganisationOwnedModel):
 
 class Landlord(Partner):
     """The owner of a property."""
+
+
+class Tenant(Partner):
+    """A person or company that rents a unit."""
+
+
+class Agent(Partner):
+    """An external agent who manages properties or brings tenants, and earns commission."""
