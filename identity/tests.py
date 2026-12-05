@@ -13,7 +13,7 @@ from common.phone import normalize_phone
 
 from .models import Membership, Organisation, Permission, Profile, Role
 from .permissions import get_permission_code
-from .serializers import OrgModelSerializer
+from .serializers import OrgModelSerializer, OrgScopedRelatedField
 from .viewsets import OrgModelViewSet
 
 User = get_user_model()
@@ -371,6 +371,56 @@ class OrgModelSerializerTests(TestCase):
         serializer = AllFieldsMembershipSerializer()
         self.assertTrue(serializer.fields['created_at'].read_only)
         self.assertTrue(serializer.fields['updated_at'].read_only)
+
+
+class OrgScopedRelatedFieldTests(TestCase):
+    """Ids from another organisation are rejected, for a single relation and for a list of them."""
+
+    def setUp(self):
+        from partners.models import Landlord
+
+        self.kilimani = Organisation.objects.create(name='Kilimani Ltd')
+        self.karen = Organisation.objects.create(name='Karen Ltd')
+        self.user = User.objects.create_user('0712345678', password='pass12345')
+        Membership.objects.create(user=self.user, organisation=self.kilimani)
+        make = lambda org, n: Landlord.objects.create(organisation=org, name=n, phone=f'+2547000000{n[-1]}')
+        self.mine, self.also_mine = make(self.kilimani, 'Mine 1'), make(self.kilimani, 'Mine 2')
+        self.theirs = make(self.karen, 'Theirs 3')
+
+        class Body(serializers.Serializer):
+            landlord = OrgScopedRelatedField(queryset=Landlord.objects.all())
+            landlords = OrgScopedRelatedField(queryset=Landlord.objects.all(), many=True)
+
+        self.Body = Body
+
+    def context(self, with_header=True):
+        raw = APIRequestFactory().get('/', HTTP_X_ORGANISATION=str(self.kilimani.ref_id) if with_header else '')
+        from rest_framework.request import Request
+
+        request = Request(raw)
+        request.user = self.user
+        return {'request': request}
+
+    def errors(self, data, **kwargs):
+        serializer = self.Body(data=data, context=self.context(**kwargs))
+        return None if serializer.is_valid() else serializer.errors
+
+    def test_own_organisations_ids_are_accepted(self):
+        data = {'landlord': self.mine.pk, 'landlords': [self.mine.pk, self.also_mine.pk]}
+        self.assertIsNone(self.errors(data))
+
+    def test_another_organisations_id_is_rejected_on_a_single_relation(self):
+        errors = self.errors({'landlord': self.theirs.pk, 'landlords': [self.mine.pk]})
+        self.assertEqual(set(errors), {'landlord'})
+
+    def test_one_foreign_id_in_a_list_rejects_the_list(self):
+        errors = self.errors({'landlord': self.mine.pk, 'landlords': [self.mine.pk, self.theirs.pk]})
+        self.assertEqual(set(errors), {'landlords'})
+
+    def test_with_no_request_nothing_is_allowed(self):
+        serializer = self.Body(data={'landlord': self.mine.pk, 'landlords': []})
+        self.assertFalse(serializer.is_valid())
+        self.assertIn('landlord', serializer.errors)
 
 
 class OrgViewSetTests(TestCase):

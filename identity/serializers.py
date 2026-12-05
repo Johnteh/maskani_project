@@ -5,15 +5,35 @@ from rest_framework.validators import UniqueValidator
 from common.phone import normalize_phone
 from common.serializers import BaseModelSerializer
 
-from .models import Membership, Organisation, phone_validator
+from .models import Membership, Organisation, OrganisationOwnedModel, phone_validator
+from .permissions import get_membership
 
 User = get_user_model()
+
+
+class OrgScopedRelatedField(serializers.PrimaryKeyRelatedField):
+    """
+    A related field that only accepts rows of the requesting organisation, so a client cannot point
+    its own record at another organisation's data. Another organisation's id fails validation exactly
+    like an id that does not exist. Models that are not organisation-owned are left unfiltered.
+    """
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        if queryset is None or not issubclass(queryset.model, OrganisationOwnedModel):
+            return queryset
+        request = self.context.get('request')
+        membership = get_membership(request) if request is not None else None
+        if membership is None:
+            return queryset.none()  # no organisation to scope to, so nothing is allowed
+        return queryset.filter(organisation=membership.organisation)
 
 
 class OrgModelSerializer(BaseModelSerializer):
     """Base for serializers of organisation-owned models. The organisation is set by the view, never by the client."""
 
     internal_fields = ('organisation',)
+    serializer_related_field = OrgScopedRelatedField
 
 
 class PhoneField(serializers.CharField):
