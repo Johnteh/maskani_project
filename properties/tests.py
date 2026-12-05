@@ -9,6 +9,7 @@ from rest_framework.test import APIClient
 
 from catalogue.models import ChargeType
 from identity.models import Membership, Organisation, Permission, Role
+from partners.models import Agent, Landlord
 
 from .models import Frequency, Property, PropertyCharge, Unit
 
@@ -107,8 +108,53 @@ class PropertyApiTests(TestCase):
         self.join(self.user, self.kilimani, 'property.read')
         row = self.request('get', self.detail(self.mine), self.user, self.kilimani).data
         self.assertEqual(
-            set(row), {'id', 'ref_id', 'name', 'address', 'is_active', 'created_at', 'updated_at'}
+            set(row), {'id', 'ref_id', 'name', 'address', 'landlord', 'property_agent', 'is_active', 'created_at', 'updated_at'}
         )
+
+    def test_landlord_and_agent_are_optional(self):
+        self.join(self.user, self.kilimani, 'property.create')
+        response = self.request('post', self.LIST_URL, self.user, self.kilimani, {'name': 'Solo', 'address': 'x'})
+        self.assertEqual(response.status_code, 201)
+        self.assertIsNone(response.data['landlord'])
+        self.assertIsNone(response.data['property_agent'])
+
+    def test_create_with_my_organisations_landlord_and_agent(self):
+        self.join(self.user, self.kilimani, 'property.create')
+        landlord = Landlord.objects.create(organisation=self.kilimani, name='Owner', phone='+254700000001')
+        agent = Agent.objects.create(organisation=self.kilimani, name='Agent', phone='+254700000002')
+        body = {'name': 'Managed', 'address': 'x', 'landlord': landlord.pk, 'property_agent': agent.pk}
+        response = self.request('post', self.LIST_URL, self.user, self.kilimani, body)
+        self.assertEqual(response.status_code, 201)
+        prop = Property.objects.get(name='Managed')
+        self.assertEqual((prop.landlord, prop.property_agent), (landlord, agent))
+
+    def test_another_organisations_landlord_or_agent_is_rejected(self):
+        self.join(self.user, self.kilimani, 'property.create', 'property.update')
+        landlord = Landlord.objects.create(organisation=self.karen, name='Owner', phone='+254700000001')
+        agent = Agent.objects.create(organisation=self.karen, name='Agent', phone='+254700000002')
+        for field, partner in (('landlord', landlord), ('property_agent', agent)):
+            body = {'name': 'Sneaky', 'address': 'x', field: partner.pk}
+            created = self.request('post', self.LIST_URL, self.user, self.kilimani, body)
+            self.assertEqual(created.status_code, 400, field)
+            self.assertIn(field, created.data)
+            updated = self.request('patch', self.detail(self.mine), self.user, self.kilimani, {field: partner.pk})
+            self.assertEqual(updated.status_code, 400, field)
+        self.assertFalse(Property.objects.filter(name='Sneaky').exists())
+
+    def test_landlord_with_properties_cannot_be_deleted(self):
+        landlord = Landlord.objects.create(organisation=self.kilimani, name='Owner', phone='+254700000001')
+        self.mine.landlord = landlord
+        self.mine.save()
+        with self.assertRaises(ProtectedError):
+            landlord.delete()
+
+    def test_deleting_an_agent_keeps_the_property(self):
+        agent = Agent.objects.create(organisation=self.kilimani, name='Agent', phone='+254700000002')
+        self.mine.property_agent = agent
+        self.mine.save()
+        agent.delete()
+        self.mine.refresh_from_db()
+        self.assertIsNone(self.mine.property_agent)
 
     def test_retrieve_my_property(self):
         self.join(self.user, self.kilimani, 'property.read')

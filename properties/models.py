@@ -7,6 +7,22 @@ from identity.models import OrganisationOwnedModel
 class Property(OrganisationOwnedModel):
     name = models.CharField(max_length=150)
     address = models.TextField()
+    landlord = models.ForeignKey(
+        'partners.Landlord',
+        null=True,
+        blank=True,
+        on_delete=models.PROTECT,
+        related_name='properties',
+        help_text='The owner of the property.',
+    )
+    property_agent = models.ForeignKey(
+        'partners.Agent',
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name='managed_properties',
+        help_text='The agent who manages the property, if any.',
+    )
     is_active = models.BooleanField(default=True)
 
     class Meta:
