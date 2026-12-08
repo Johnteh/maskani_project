@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     'django.contrib.sessions',
     'django.contrib.messages',
     'django.contrib.staticfiles',
+    'django.contrib.postgres',
 
     # third parties
     'rest_framework',
@@ -50,6 +51,7 @@ INSTALLED_APPS = [
     'identity',
     'partners',
     'properties',
+    'leasing',
 ]
 
 AUTH_USER_MODEL = 'identity.User'
