@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     'properties',
     'leasing',
     'billing',
+    'payments',
 ]
 
 AUTH_USER_MODEL = 'identity.User'
