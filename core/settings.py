@@ -44,6 +44,7 @@ INSTALLED_APPS = [
     # third parties
     'rest_framework',
     'django_extensions',
+    'django_filters',
 
     # local apps
     'common',
@@ -138,6 +139,12 @@ USE_TZ = True
 STATIC_URL = 'static/'
 
 REST_FRAMEWORK = {
+    'DEFAULT_FILTER_BACKENDS': [
+        # each backend narrows the queryset the one before it produced, so the order matters
+        'django_filters.rest_framework.DjangoFilterBackend',  # exact filters: ?status=ISSUED
+        'rest_framework.filters.OrderingFilter',  # sorting: ?ordering=-created_at
+        'rest_framework.filters.SearchFilter',  # text search: ?search=jane
+    ],
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ],
