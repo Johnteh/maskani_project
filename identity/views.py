@@ -39,6 +39,7 @@ class MyMembershipsView(generics.ListAPIView):
 
     permission_classes = (permissions.IsAuthenticated,)
     serializer_class = MyMembershipSerializer
+    pagination_class = None
 
     def get_queryset(self):
         return (

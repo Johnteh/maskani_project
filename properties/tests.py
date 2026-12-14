@@ -96,13 +96,13 @@ class PropertyApiTests(TestCase):
         self.join(self.user, self.kilimani, 'property.read')
         response = self.request('get', self.LIST_URL, self.user, self.kilimani)
         self.assertEqual(response.status_code, 200)
-        self.assertEqual([row['id'] for row in response.data], [self.mine.pk])
+        self.assertEqual([row['id'] for row in response.data['results']], [self.mine.pk])
 
     def test_list_is_ordered_by_name(self):
         self.join(self.user, self.kilimani, 'property.read')
         Property.objects.create(organisation=self.kilimani, name='Altitude Apartments', address='x')
         response = self.request('get', self.LIST_URL, self.user, self.kilimani)
-        self.assertEqual([row['name'] for row in response.data], ['Altitude Apartments', 'Kilimani Court'])
+        self.assertEqual([row['name'] for row in response.data['results']], ['Altitude Apartments', 'Kilimani Court'])
 
     def test_response_shape_hides_organisation_but_keeps_the_rest(self):
         self.join(self.user, self.kilimani, 'property.read')
@@ -247,8 +247,8 @@ class PropertyApiTests(TestCase):
     def test_the_header_decides_which_organisations_properties_are_returned(self):
         self.join(self.user, self.kilimani, 'property.read')
         self.join(self.user, self.karen, 'property.read')
-        mine = self.request('get', self.LIST_URL, self.user, self.kilimani).data
-        theirs = self.request('get', self.LIST_URL, self.user, self.karen).data
+        mine = self.request('get', self.LIST_URL, self.user, self.kilimani).data['results']
+        theirs = self.request('get', self.LIST_URL, self.user, self.karen).data['results']
         self.assertEqual([row['name'] for row in mine], ['Kilimani Court'])
         self.assertEqual([row['name'] for row in theirs], ['Karen House'])
 
