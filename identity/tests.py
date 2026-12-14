@@ -458,7 +458,7 @@ class OrgViewSetTests(TestCase):
         self.join(self.other, self.karen)
         response = self.call(LIST, 'get', self.user, self.kilimani)
         self.assertEqual(response.status_code, 200)
-        self.assertEqual([row['ref_id'] for row in response.data], [str(mine.ref_id)])
+        self.assertEqual([row['ref_id'] for row in response.data['results']], [str(mine.ref_id)])
 
     def test_unauthenticated_is_401(self):
         self.assertEqual(self.call(LIST, 'get', None, self.kilimani).status_code, 401)

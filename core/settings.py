@@ -145,6 +145,7 @@ REST_FRAMEWORK = {
         'rest_framework.filters.OrderingFilter',  # sorting: ?ordering=-created_at
         'rest_framework.filters.SearchFilter',  # text search: ?search=jane
     ],
+    'DEFAULT_PAGINATION_CLASS': 'common.pagination.StandardPagination',
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ],

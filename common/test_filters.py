@@ -184,14 +184,14 @@ class FilterBackendTests(FilterTestCase):
     def test_a_list_is_filtered_by_the_query_string(self):
         response = self.get('?status=ISSUED,VOID')
         self.assertEqual(response.status_code, 200)
-        self.assertEqual([row['id'] for row in response.data], [self.issued.pk, self.void.pk])
+        self.assertEqual([row['id'] for row in response.data['results']], [self.issued.pk, self.void.pk])
 
     def test_a_date_range_through_the_view(self):
         response = self.get('?issue_date_from=2026-02-01&issue_date_to=2026-02-28')
-        self.assertEqual([row['id'] for row in response.data], [self.issued.pk])
+        self.assertEqual([row['id'] for row in response.data['results']], [self.issued.pk])
 
     def test_an_unfiltered_list_returns_everything(self):
-        self.assertEqual(len(self.get().data), 3)
+        self.assertEqual(len(self.get().data['results']), 3)
 
     def test_an_invalid_value_is_400_and_names_the_filter(self):
         response = self.get('?issue_date_from=not-a-date')
@@ -199,7 +199,7 @@ class FilterBackendTests(FilterTestCase):
         self.assertIn('issue_date_from', response.data)
 
     def test_a_parameter_that_is_not_a_filter_is_ignored(self):
-        self.assertEqual(len(self.get('?colour=red').data), 3)
+        self.assertEqual(len(self.get('?colour=red').data['results']), 3)
 
 
 class OrderingAndSearchTests(FilterTestCase):
@@ -216,7 +216,7 @@ class OrderingAndSearchTests(FilterTestCase):
         return InvoiceList.as_view()(APIRequestFactory().get(f'/invoices/{query}'))
 
     def ids(self, query):
-        return [row['id'] for row in self.get(query).data]
+        return [row['id'] for row in self.get(query).data['results']]
 
     def test_ordering_ascending_and_descending(self):
         self.assertEqual(self.ids('?ordering=period_start'), [self.jan.pk, self.feb.pk, self.mar.pk])
