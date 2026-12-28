@@ -146,6 +146,7 @@ REST_FRAMEWORK = {
         'rest_framework.filters.SearchFilter',  # text search: ?search=jane
     ],
     'DEFAULT_PAGINATION_CLASS': 'common.pagination.StandardPagination',
+    'EXCEPTION_HANDLER': 'common.exceptions.exception_handler',
     'DEFAULT_AUTHENTICATION_CLASSES': [
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ],

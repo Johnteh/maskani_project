@@ -22,3 +22,7 @@ class ReadWriteSerializerMixin:
 
 class BaseModelViewSet(ReadWriteSerializerMixin, viewsets.ModelViewSet):
     """The base every viewset in the project builds on."""
+
+
+class BaseReadOnlyModelViewSet(ReadWriteSerializerMixin, viewsets.ReadOnlyModelViewSet):
+    """The base for viewsets that only list and retrieve."""

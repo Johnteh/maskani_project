@@ -59,7 +59,7 @@ class PropertyModelTests(TestCase):
 
 
 class PropertyApiTests(TestCase):
-    LIST_URL = '/api/properties/'
+    LIST_URL = '/api/v1/properties/'
 
     def setUp(self):
         self.client = APIClient()
