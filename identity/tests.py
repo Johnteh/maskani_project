@@ -103,10 +103,10 @@ class AuthApiTests(TestCase):
 
     def register(self, **extra):
         data = {'phone': '0712345678', 'password': 'pass12345', **extra}
-        return self.client.post('/api/auth/register/', data, format='json')
+        return self.client.post('/api/v1/auth/register/', data, format='json')
 
     def login(self, phone, password='pass12345'):
-        return self.client.post('/api/auth/token/', {'phone': phone, 'password': password}, format='json')
+        return self.client.post('/api/v1/auth/token/', {'phone': phone, 'password': password}, format='json')
 
     def test_register_with_phone_only(self):
         response = self.register()
@@ -123,7 +123,7 @@ class AuthApiTests(TestCase):
         self.assertEqual(response.json()['user']['email'], 'a@example.com')
 
     def test_register_needs_a_valid_phone(self):
-        no_phone = self.client.post('/api/auth/register/', {'password': 'pass12345'}, format='json')
+        no_phone = self.client.post('/api/v1/auth/register/', {'password': 'pass12345'}, format='json')
         self.assertEqual(no_phone.status_code, 400)
         self.assertIn('phone', no_phone.json())
         self.assertEqual(self.register(phone='12').status_code, 400)
@@ -157,7 +157,7 @@ class AuthApiTests(TestCase):
 
     def test_login_needs_a_phone(self):
         self.assertEqual(self.login('   ').status_code, 400)
-        response = self.client.post('/api/auth/token/', {'password': 'pass12345'}, format='json')
+        response = self.client.post('/api/v1/auth/token/', {'password': 'pass12345'}, format='json')
         self.assertEqual(response.status_code, 400)
 
     def test_email_is_not_a_login(self):
@@ -173,11 +173,11 @@ class AuthApiTests(TestCase):
         self.register()
         tokens = self.login('0712345678').json()
         self.client.credentials(HTTP_AUTHORIZATION=f'Bearer {tokens["access"]}')
-        me = self.client.get('/api/auth/me/')
+        me = self.client.get('/api/v1/auth/me/')
         self.assertEqual(me.status_code, 200)
         self.assertEqual(me.json()['phone'], '+254712345678')
         self.client.credentials()
-        refreshed = self.client.post('/api/auth/token/refresh/', {'refresh': tokens['refresh']}, format='json')
+        refreshed = self.client.post('/api/v1/auth/token/refresh/', {'refresh': tokens['refresh']}, format='json')
         self.assertEqual(refreshed.status_code, 200)
 
 
@@ -567,7 +567,7 @@ class MyMembershipsApiTests(TestCase):
     def get(self, user=None):
         if user is not None:
             self.client.force_authenticate(user)
-        return self.client.get('/api/auth/me/memberships/')
+        return self.client.get('/api/v1/auth/me/memberships/')
 
     def test_requires_login(self):
         self.assertEqual(self.get().status_code, 401)
