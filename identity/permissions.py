@@ -1,5 +1,6 @@
 import uuid
 
+from django.urls import URLPattern, URLResolver, get_resolver
 from rest_framework.exceptions import ParseError
 from rest_framework.permissions import BasePermission
 
@@ -73,3 +74,35 @@ class HasPermissions(BasePermission):
             return False
         membership = get_membership(request)
         return membership is not None and membership.has_permission(code)
+
+
+def _view_callbacks(patterns):
+    for pattern in patterns:
+        if isinstance(pattern, URLResolver):
+            yield from _view_callbacks(pattern.url_patterns)
+        elif isinstance(pattern, URLPattern):
+            yield pattern.callback
+
+
+def discover_permission_codes(urlconf=None):
+    """
+    Every permission code the views check, as {code: [names of the viewsets that check it]}. It walks
+    the URL configuration and, for each viewset that uses HasPermissions, asks get_permission_code what
+    each routed action needs. So the codes always match what the views really check: a read-only
+    viewset yields only '.read', and a custom @action yields its own permission_code.
+    """
+    codes = {}
+    for callback in _view_callbacks(get_resolver(urlconf).url_patterns):
+        view_class = getattr(callback, 'cls', None)
+        actions = getattr(callback, 'actions', None)  # only viewsets route to named actions
+        if view_class is None or not actions:
+            continue
+        if not any(issubclass(permission, HasPermissions) for permission in view_class.permission_classes):
+            continue
+        for action in actions.values():
+            view = view_class(**getattr(callback, 'initkwargs', {}))
+            view.action = action
+            code = get_permission_code(view, action)
+            if code:
+                codes.setdefault(code, set()).add(view_class.__name__)
+    return {code: sorted(views) for code, views in sorted(codes.items())}
