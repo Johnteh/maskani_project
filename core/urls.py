@@ -7,6 +7,7 @@ from .views import health_check
 # Each app is namespaced, so a route is reversed as e.g. reverse('v1:properties:unit-list').
 api_v1 = [
     path('auth/', include(('identity.urls', 'identity'), namespace='identity')),
+    path('', include(('identity.organisation_urls', 'organisations'), namespace='organisations')),
     path('', include(('properties.urls', 'properties'), namespace='properties')),
     path('', include(('catalogue.urls', 'catalogue'), namespace='catalogue')),
 ]

@@ -81,3 +81,7 @@ class MyMembershipSerializer(serializers.ModelSerializer):
     class Meta:
         model = Membership
         fields = ('ref_id', 'organisation', 'roles')
+
+
+class CreateOrganisationSerializer(serializers.Serializer):
+    name = serializers.CharField(max_length=150)  # surrounding spaces are trimmed, and a blank name is refused
