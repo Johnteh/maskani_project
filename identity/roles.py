@@ -15,7 +15,8 @@ the role has the change on their next request.
 
 ALL = 'all'  # every registered permission, including ones added later
 
+OWNER = 'owner'  # given to whoever creates an organisation
+
 ROLES = {
-    # whoever creates an organisation
-    'owner': ALL,
+    OWNER: ALL,
 }

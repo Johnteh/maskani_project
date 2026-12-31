@@ -20,8 +20,16 @@ class ReadWriteSerializerMixin:
         return serializer_class or super().get_serializer_class()
 
 
+class BaseViewSet(ReadWriteSerializerMixin, viewsets.GenericViewSet):
+    """
+    For a viewset that needs only some actions: add the mixins for those actions, e.g.
+    `class MyViewSet(mixins.CreateModelMixin, BaseViewSet)`. It carries what every viewset shares,
+    so nobody has to remember to add it by hand.
+    """
+
+
 class BaseModelViewSet(ReadWriteSerializerMixin, viewsets.ModelViewSet):
-    """The base every viewset in the project builds on."""
+    """The base every full CRUD viewset builds on: list, retrieve, create, update and delete."""
 
 
 class BaseReadOnlyModelViewSet(ReadWriteSerializerMixin, viewsets.ReadOnlyModelViewSet):
